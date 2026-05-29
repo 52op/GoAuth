@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>管理后台 · GoAuth</title>
+<meta name="description" content="">
+<meta name="keywords" content="">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --canvas:#000000;--card:#0a0a0c;--elevated:#101012;--deep:#06060a;
+  --ink:#fcfdff;--body:rgba(252,253,255,0.86);--charcoal:rgba(252,253,255,0.70);
+  --mute:#a1a4a5;--ash:#888e90;
+  --hairline:rgba(255,255,255,0.06);--hairline-strong:rgba(255,255,255,0.14);
+  --link:#3b9eff;--green:#11ff99;--red:#ff2047;--yellow:#ffc53d;
+}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--canvas);min-height:100vh;color:var(--ink)}
+
+/* Header */
+header{
+  background:var(--canvas);border-bottom:1px solid var(--hairline);
+  padding:0 24px;display:flex;align-items:center;justify-content:space-between;
+  height:56px;position:sticky;top:0;z-index:10
+}
+.logo{font-size:16px;font-weight:600;letter-spacing:-.3px}
+.logo span{opacity:.5;font-weight:400}
+.header-right{display:flex;align-items:center;gap:12px}
+.user-tag{font-size:13px;color:var(--charcoal)}
+
+/* Buttons */
+.btn-primary{
+  padding:8px 16px;background:var(--ink);color:#000;
+  border:none;border-radius:8px;font-size:13px;font-weight:500;
+  cursor:pointer;transition:.15s;font-family:inherit;white-space:nowrap
+}
+.btn-primary:hover{background:#e8eaed}
+.btn-primary:active{background:#d4d8e0}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed}
+.btn-ghost{
+  padding:7px 14px;background:var(--elevated);color:var(--ink);
+  border:1px solid var(--hairline-strong);border-radius:8px;
+  font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;transition:.15s
+}
+.btn-ghost:hover{background:rgba(255,255,255,.10)}
+
+/* Main */
+main{max-width:1000px;margin:32px auto;padding:0 16px}
+
+/* Page tabs */
+.page-tabs{display:flex;gap:0;border:1px solid var(--hairline-strong);border-radius:8px;padding:3px;margin-bottom:24px;background:var(--deep);width:fit-content}
+.page-tab{padding:6px 16px;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;color:var(--charcoal);border:none;background:transparent;transition:.15s;font-family:inherit}
+.page-tab.active{background:var(--elevated);color:var(--ink)}
+.page-panel{display:none}.page-panel.active{display:block}
+
+/* Card */
+.card{background:var(--card);border:1px solid var(--hairline-strong);border-radius:12px;overflow:hidden;margin-bottom:16px}
+.card-header{
+  padding:18px 24px;border-bottom:1px solid var(--hairline);
+  display:flex;align-items:center;justify-content:space-between
+}
+.card-title{font-size:15px;font-weight:500;letter-spacing:-.2px}
+.card-desc{font-size:13px;color:var(--charcoal);margin-top:2px}
+.card-body{padding:24px}
+
+/* Table */
+table{width:100%;border-collapse:collapse}
+thead tr{background:var(--deep)}
+th{text-align:left;padding:10px 20px;font-size:11px;font-weight:600;color:var(--mute);letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid var(--hairline)}
+td{padding:13px 20px;border-bottom:1px solid var(--hairline);font-size:13px;color:var(--body);vertical-align:middle}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:rgba(255,255,255,.018)}
+.uid{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.uname{font-weight:500;color:var(--ink)}
+.uemail{color:var(--charcoal)}
+.udate{font-size:12px;color:var(--mute)}
+.table-empty{text-align:center;color:var(--mute);padding:48px 20px;font-size:13px}
+
+/* Badges */
+.badge{display:inline-flex;align-items:center;padding:2px 9px;border-radius:9999px;font-size:11px;font-weight:600;letter-spacing:.03em}
+.badge-admin{background:rgba(59,158,255,.12);color:#3b9eff;border:1px solid rgba(59,158,255,.22)}
+.badge-user{background:var(--elevated);color:var(--charcoal);border:1px solid var(--hairline-strong)}
+.badge-active{background:rgba(17,255,153,.10);color:#11ff99;border:1px solid rgba(17,255,153,.20)}
+.badge-disabled{background:rgba(255,32,71,.10);color:#ff2047;border:1px solid rgba(255,32,71,.20)}
+
+/* Action buttons */
+.actions{display:flex;gap:6px}
+.btn-sm{padding:5px 11px;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid var(--hairline-strong);font-family:inherit;background:var(--elevated);color:var(--body);transition:.15s;white-space:nowrap}
+.btn-sm:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.24)}
+.btn-sm.danger{color:var(--red);border-color:rgba(255,32,71,.22)}
+.btn-sm.danger:hover{background:rgba(255,32,71,.10);border-color:rgba(255,32,71,.40)}
+
+/* Settings form */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:640px){.form-grid{grid-template-columns:1fr}}
+.field{margin-bottom:0}
+.field label{display:block;font-size:12px;font-weight:500;color:var(--charcoal);margin-bottom:6px}
+.field input,.field select{
+  width:100%;padding:9px 12px;
+  background:var(--deep);border:1px solid var(--hairline-strong);border-radius:8px;
+  font-size:13px;color:var(--ink);outline:none;transition:.15s;font-family:inherit
+}
+.field input::placeholder{color:var(--ash)}
+.field input:focus,.field select:focus{border-color:rgba(255,255,255,.40);background:var(--card)}
+.field select option{background:var(--elevated)}
+.field-full{grid-column:1/-1}
+.toggle-row{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--deep);border:1px solid var(--hairline-strong);border-radius:8px}
+.toggle-label{font-size:13px;color:var(--body);flex:1}
+.toggle{position:relative;width:36px;height:20px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0;position:absolute}
+.toggle-track{position:absolute;inset:0;background:var(--elevated);border:1px solid var(--hairline-strong);border-radius:10px;cursor:pointer;transition:.2s}
+.toggle input:checked + .toggle-track{background:#11ff99;border-color:#11ff99}
+.toggle-thumb{position:absolute;top:2px;left:2px;width:14px;height:14px;background:#000;border-radius:50%;transition:.2s}
+.toggle input:checked ~ .toggle-thumb{left:18px}
+.form-footer{display:flex;align-items:center;gap:12px;margin-top:20px}
+.save-msg{font-size:13px;display:none}
+.save-msg.ok{color:var(--green)}
+.save-msg.err{color:var(--red)}
+.section-divider{border:none;border-top:1px solid var(--hairline);margin:24px 0}
+
+/* Collapsible cards */
+.card.collapsible .card-header{cursor:pointer;user-select:none}
+.card.collapsible .card-header::after{content:'›';font-size:18px;color:var(--mute);transition:transform .2s;margin-left:auto;flex-shrink:0}
+.card.collapsible.open .card-header::after{transform:rotate(90deg)}
+.card.collapsible .card-body{max-height:0;padding-top:0;padding-bottom:0;overflow:hidden;transition:max-height .3s ease,padding .2s ease}
+.card.collapsible.open .card-body{max-height:2000px;padding:24px}
+
+/* Modal */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(2px);z-index:100;align-items:center;justify-content:center;padding:16px}
+.overlay.show{display:flex}
+.modal{background:var(--card);border:1px solid var(--hairline-strong);border-radius:12px;padding:28px;width:100%;max-width:420px}
+.modal-title{font-size:16px;font-weight:500;letter-spacing:-.2px;margin-bottom:24px}
+.modal .field{margin-bottom:14px}
+.modal-footer{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+.msg{font-size:13px;margin-top:12px;display:none}
+.msg.err{color:var(--red)}
+.site-footer{text-align:center;padding:24px 16px;font-size:12px;color:var(--ash);line-height:1.6}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">GoAuth <span>· 管理后台</span></div>
+  <div class="header-right">
+    <span class="user-tag" id="currentUser"></span>
+    <button class="btn-ghost" onclick="doLogout()">退出登录</button>
+  </div>
+</header>
+
+<main>
+  <div class="page-tabs">
+    <button class="page-tab active" onclick="switchTab('users')">用户管理</button>
+    <button class="page-tab" onclick="switchTab('settings')">系统设置</button>
+    <button class="page-tab" onclick="switchTab('site')">页面设置</button>
+  </div>
+
+  <!-- ── 用户管理 ── -->
+  <div class="page-panel active" id="tab-users">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">用户列表</div>
+        <button class="btn-primary" onclick="openCreate()">+ 新建用户</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th><th>用户名</th><th>邮箱</th><th>角色</th><th>状态</th><th>注册时间</th><th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="userTable">
+          <tr><td colspan="7" class="table-empty">加载中...</td></tr>
+        </tbody>
+      </table>
+      <div id="pager" style="display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:12px"></div>
+    </div>
+  </div>
+
+  <!-- ── 系统设置 ── -->
+  <div class="page-panel" id="tab-settings">
+
+    <!-- 邮件服务器 -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">邮件服务器</div>
+          <div class="card-desc">用于发送验证码和通知邮件，支持 SMTP</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="field">
+            <label>SMTP 主机</label>
+            <input id="cfg-email-host" type="text" placeholder="smtp.example.com">
+          </div>
+          <div class="field">
+            <label>端口</label>
+            <input id="cfg-email-port" type="number" placeholder="465">
+          </div>
+          <div class="field">
+            <label>用户名（发件邮箱）</label>
+            <input id="cfg-email-username" type="text" placeholder="noreply@example.com" autocomplete="off">
+          </div>
+          <div class="field">
+            <label>密码 / 授权码（留空不修改）</label>
+            <input id="cfg-email-password" type="password" placeholder="••••••••" autocomplete="new-password">
+          </div>
+          <div class="field">
+            <label>发件人显示名称</label>
+            <input id="cfg-email-from" type="text" placeholder="GoAuth <noreply@example.com>">
+          </div>
+          <div class="field">
+            <label>加密方式</label>
+            <select id="cfg-email-tls">
+              <option value="true">SSL/TLS（端口 465）</option>
+              <option value="false">STARTTLS（端口 587）</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <input id="test-email-to" type="email" placeholder="收件地址" style="flex:1;min-width:180px">
+          <button class="btn-sm" onclick="testEmail()">发送测试邮件</button>
+          <span id="test-email-msg" style="font-size:13px"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 图形验证码 -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">图形验证码</div>
+          <div class="card-desc">在发送邮件验证码前要求完成图形验证，防止滥用</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="field field-full">
+            <div class="toggle-row">
+              <span class="toggle-label">启用图形验证码</span>
+              <label class="toggle">
+                <input type="checkbox" id="cfg-captcha-enabled">
+                <div class="toggle-track"></div>
+                <div class="toggle-thumb"></div>
+              </label>
+            </div>
+          </div>
+          <div class="field">
+            <label>验证码类型</label>
+            <select id="cfg-captcha-mode">
+              <option value="click_text">文字点选</option>
+              <option value="click_shape">图形点选</option>
+              <option value="slide">滑块拼图</option>
+              <option value="drag">拖拽拼图</option>
+              <option value="rotate">旋转校正</option>
+              <option value="random">随机</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>有效期（秒）</label>
+            <input id="cfg-captcha-ttl" type="number" placeholder="180">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 安全设置 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">注册与安全</div>
+      </div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="field field-full">
+            <div class="toggle-row">
+              <span class="toggle-label">开放自助注册（关闭后只能由管理员创建账号）</span>
+              <label class="toggle">
+                <input type="checkbox" id="cfg-allow-register">
+                <div class="toggle-track"></div>
+                <div class="toggle-thumb"></div>
+              </label>
+            </div>
+          </div>
+          <div class="field">
+            <label>Token 有效期</label>
+            <select id="cfg-token-expiry">
+              <option value="1h">1 小时</option>
+              <option value="24h">24 小时</option>
+              <option value="168h">7 天</option>
+              <option value="720h">30 天</option>
+              <option value="2160h">90 天</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 登录安全 -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">登录安全</div>
+          <div class="card-desc">密码登录失败超过阈值后自动封锁，防止暴力破解</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="field field-full">
+            <div class="toggle-row">
+              <span class="toggle-label">启用登录失败限速</span>
+              <label class="toggle">
+                <input type="checkbox" id="cfg-rl-enabled">
+                <div class="toggle-track"></div>
+                <div class="toggle-thumb"></div>
+              </label>
+            </div>
+          </div>
+          <div class="field">
+            <label>同账号最大失败次数</label>
+            <input id="cfg-rl-max-attempts" type="number" min="1" max="100" placeholder="5">
+          </div>
+          <div class="field">
+            <label>封锁时长（分钟）</label>
+            <input id="cfg-rl-lockout" type="number" min="1" max="1440" placeholder="15">
+          </div>
+          <div class="field">
+            <label>统计窗口（分钟）</label>
+            <input id="cfg-rl-window" type="number" min="1" max="1440" placeholder="10">
+          </div>
+          <div class="field">
+            <label>同 IP 最大失败次数</label>
+            <input id="cfg-rl-ip-max" type="number" min="1" max="1000" placeholder="20">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 反向代理访问控制 -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">反向代理访问控制</div>
+          <div class="card-desc">关闭直连后，所有请求必须携带正确的请求头（由 Nginx/Caddy 注入）才能访问</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="field field-full">
+            <div class="toggle-row">
+              <span class="toggle-label">允许直接访问（关闭后必须通过反向代理）</span>
+              <label class="toggle">
+                <input type="checkbox" id="cfg-da-allow">
+                <div class="toggle-track"></div>
+                <div class="toggle-thumb"></div>
+              </label>
+            </div>
+          </div>
+          <div class="field">
+            <label>请求头名称</label>
+            <input id="cfg-da-key-name" type="text" placeholder="x-access-key">
+          </div>
+          <div class="field">
+            <label>请求头值（密钥）</label>
+            <input id="cfg-da-key" type="text" placeholder="change_me" autocomplete="off">
+          </div>
+        </div>
+        <div style="margin-top:12px;padding:10px 12px;background:var(--bg);border-radius:6px;font-size:12px;color:var(--text-muted);line-height:1.7">
+          Nginx 示例：<code style="font-family:monospace">proxy_set_header <span id="da-hint-name">x-access-key</span> <span id="da-hint-key">change_me</span>;</code>
+        </div>
+      </div>
+    </div>
+
+    <!-- 对象存储 -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">对象存储（S3）</div>
+          <div class="card-desc">用于头像文件上传，兼容 S3 协议（如 Cloudflare R2、阿里云 OSS、MinIO 等）</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="field field-full">
+            <div class="toggle-row">
+              <span class="toggle-label">启用文件上传（关闭后仅支持 URL 方式设置头像）</span>
+              <label class="toggle">
+                <input type="checkbox" id="cfg-s3-enabled">
+                <div class="toggle-track"></div>
+                <div class="toggle-thumb"></div>
+              </label>
+            </div>
+          </div>
+          <div class="field">
+            <label>S3 Endpoint</label>
+            <input id="cfg-s3-endpoint" type="text" placeholder="https://xxx.r2.cloudflarestorage.com">
+          </div>
+          <div class="field">
+            <label>Bucket</label>
+            <input id="cfg-s3-bucket" type="text" placeholder="my-bucket">
+          </div>
+          <div class="field">
+            <label>Access Key</label>
+            <input id="cfg-s3-access-key" type="text" placeholder="AKIA..." autocomplete="off">
+          </div>
+          <div class="field">
+            <label>Secret Key（留空不修改）</label>
+            <input id="cfg-s3-secret-key" type="password" placeholder="••••••••" autocomplete="new-password">
+          </div>
+          <div class="field">
+            <label>Region</label>
+            <input id="cfg-s3-region" type="text" placeholder="auto">
+          </div>
+          <div class="field">
+            <label>自定义域名（CDN）</label>
+            <input id="cfg-s3-custom-domain" type="text" placeholder="https://cdn.example.com">
+          </div>
+        </div>
+        <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--hairline);display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <button class="btn-sm" onclick="testS3()">测试连接</button>
+          <span id="test-s3-msg" style="font-size:13px"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-footer">
+      <button class="btn-primary" id="save-settings-btn" onclick="saveSettings()">保存设置</button>
+      <span class="save-msg ok" id="save-ok">已保存，重启后部分设置生效</span>
+      <span class="save-msg err" id="save-err"></span>
+    </div>
+  </div>
+
+  <!-- ── 页面设置 ── -->
+  <div class="page-panel" id="tab-site">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">站点信息</div>
+          <div class="card-desc">设置站点名称、描述等，站点名称会用于邮件标题和内容</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="field">
+            <label>站点名称</label>
+            <input id="cfg-site-name" type="text" placeholder="GoAuth">
+          </div>
+          <div class="field">
+            <label>SEO 关键词</label>
+            <input id="cfg-site-keywords" type="text" placeholder="关键词1,关键词2,关键词3">
+          </div>
+          <div class="field field-full">
+            <label>站点描述</label>
+            <input id="cfg-site-description" type="text" placeholder="一句话描述你的站点">
+          </div>
+          <div class="field field-full">
+            <label>页脚内容（支持 HTML）</label>
+            <input id="cfg-site-footer" type="text" placeholder="© 2025 MySite. All rights reserved.">
+          </div>
+        </div>
+        <div class="form-footer">
+          <button class="btn-primary" id="save-site-btn" onclick="saveSiteSettings()">保存页面设置</button>
+          <span class="save-msg ok" id="site-save-ok">已保存</span>
+          <span class="save-msg err" id="site-save-err"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- 新建 / 编辑用户弹窗 -->
+<div class="overlay" id="modal">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle">新建用户</div>
+    <div class="field">
+      <label>用户名</label>
+      <input id="mUsername" type="text" placeholder="用户名" autocomplete="off">
+    </div>
+    <div class="field">
+      <label>邮箱</label>
+      <input id="mEmail" type="email" placeholder="邮箱" autocomplete="off">
+    </div>
+    <div class="field">
+      <label id="mPwdLabel">密码（至少6位）</label>
+      <input id="mPassword" type="password" placeholder="密码" autocomplete="new-password">
+    </div>
+    <div class="field">
+      <label>角色</label>
+      <select id="mRole">
+        <option value="user">普通用户</option>
+        <option value="admin">管理员</option>
+      </select>
+    </div>
+    <div class="field" id="mStatusField" style="display:none">
+      <label>状态</label>
+      <select id="mStatus">
+        <option value="1">启用</option>
+        <option value="0">禁用</option>
+      </select>
+    </div>
+    <div class="msg err" id="modal-err"></div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal()">取消</button>
+      <button class="btn-primary" id="modal-submit" onclick="submitModal()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let editingId = null
+let usersMap = {}
+
+// ── Tab 切换 ────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.page-tab').forEach(el => {
+    const tabName = el.getAttribute('onclick').match(/'(\w+)'/)[1]
+    el.classList.toggle('active', tabName === name)
+  })
+  document.getElementById('tab-users').classList.toggle('active', name === 'users')
+  document.getElementById('tab-settings').classList.toggle('active', name === 'settings')
+  document.getElementById('tab-site').classList.toggle('active', name === 'site')
+  if (name === 'settings') loadSettings()
+  if (name === 'site') loadSiteSettings()
+}
+
+// ── 工具函数 ────────────────────────────────────
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
+}
+
+// ── 用户管理 ────────────────────────────────────
+let currentPage = 1
+const perPage = 20
+
+async function loadUsers(page) {
+  page = page || currentPage
+  try {
+    const res = await fetch(`/api/admin/users?page=${page}&per_page=${perPage}`, {credentials:'include'})
+    const data = await res.json()
+    if (data.code !== 0) { location.href = '/login'; return }
+    const d = data.data || {}
+    const list = d.list || []
+    const total = d.total || 0
+    currentPage = d.page || page
+    usersMap = {}
+    list.forEach(u => usersMap[u.id] = u)
+    const tbody = document.getElementById('userTable')
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="table-empty">暂无用户</td></tr>'
+      renderPager(total)
+      return
+    }
+    tbody.innerHTML = list.map(u => `
+      <tr>
+        <td class="uid">${u.id}</td>
+        <td class="uname">${esc(u.username)}</td>
+        <td class="uemail">${esc(u.email)}</td>
+        <td><span class="badge ${u.role==='admin'?'badge-admin':'badge-user'}">${u.role==='admin'?'admin':'user'}</span></td>
+        <td><span class="badge ${u.status===1?'badge-active':'badge-disabled'}">${u.status===1?'启用':'禁用'}</span></td>
+        <td class="udate">${u.created_at?.slice(0,10)||'—'}</td>
+        <td><div class="actions">
+          <button class="btn-sm" onclick="openEdit(${u.id})">编辑</button>
+          <button class="btn-sm" onclick="unlockUser(${u.id})">解锁</button>
+          <button class="btn-sm danger" onclick="delUser(${u.id})">删除</button>
+        </div></td>
+      </tr>
+    `).join('')
+    renderPager(total)
+  } catch { location.href = '/login' }
+}
+
+function renderPager(total) {
+  const pager = document.getElementById('pager')
+  if (!pager) return
+  const pages = Math.ceil(total / perPage)
+  if (pages <= 1) { pager.innerHTML = ''; return }
+  const btns = []
+  if (currentPage > 1) btns.push(`<button class="btn-sm" onclick="loadUsers(${currentPage-1})">&#8249; 上一页</button>`)
+  btns.push(`<span style="line-height:28px;font-size:13px">第 ${currentPage} / ${pages} 页，共 ${total} 条</span>`)
+  if (currentPage < pages) btns.push(`<button class="btn-sm" onclick="loadUsers(${currentPage+1})">下一页 &#8250;</button>`)
+  pager.innerHTML = btns.join('')
+}
+
+function openCreate() {
+  editingId = null
+  document.getElementById('modalTitle').textContent = '新建用户'
+  document.getElementById('mUsername').value = ''
+  document.getElementById('mEmail').value = ''
+  document.getElementById('mPassword').value = ''
+  document.getElementById('mRole').value = 'user'
+  document.getElementById('mPwdLabel').textContent = '密码（至少6位）'
+  document.getElementById('mStatusField').style.display = 'none'
+  document.getElementById('modal-err').style.display = 'none'
+  document.getElementById('modal').classList.add('show')
+  setTimeout(() => document.getElementById('mUsername').focus(), 50)
+}
+
+function openEdit(id) {
+  const u = usersMap[id]
+  if (!u) return
+  editingId = id
+  document.getElementById('modalTitle').textContent = '编辑用户'
+  document.getElementById('mUsername').value = u.username
+  document.getElementById('mEmail').value = u.email
+  document.getElementById('mPassword').value = ''
+  document.getElementById('mRole').value = u.role
+  document.getElementById('mPwdLabel').textContent = '新密码（留空不修改）'
+  document.getElementById('mStatusField').style.display = 'block'
+  document.getElementById('mStatus').value = String(u.status)
+  document.getElementById('modal-err').style.display = 'none'
+  document.getElementById('modal').classList.add('show')
+}
+
+function closeModal() { document.getElementById('modal').classList.remove('show') }
+
+async function submitModal() {
+  const btn = document.getElementById('modal-submit')
+  const errEl = document.getElementById('modal-err')
+  errEl.style.display = 'none'
+  btn.disabled = true
+  const body = {
+    username: document.getElementById('mUsername').value.trim(),
+    email:    document.getElementById('mEmail').value.trim(),
+    password: document.getElementById('mPassword').value,
+    role:     document.getElementById('mRole').value
+  }
+  try {
+    let res
+    if (editingId) {
+      body.status = parseInt(document.getElementById('mStatus').value)
+      if (!body.password) delete body.password
+      res = await fetch('/api/admin/users/' + editingId, {method:'PUT',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+    } else {
+      res = await fetch('/api/admin/users', {method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+    }
+    const data = await res.json()
+    if (data.code !== 0) { errEl.textContent = data.message || '操作失败'; errEl.style.display = 'block'; return }
+    closeModal(); loadUsers()
+  } catch { errEl.textContent = '网络错误'; errEl.style.display = 'block' }
+  finally { btn.disabled = false }
+}
+
+async function unlockUser(id) {
+  const u = usersMap[id]
+  if (!confirm(`确认解锁用户「${u ? u.username : id}」的登录限速记录？`)) return
+  try {
+    const res = await fetch('/api/admin/users/' + id + '/unlock', {method:'POST',credentials:'include'})
+    const data = await res.json()
+    if (data.code !== 0) { alert(data.message || '解锁失败'); return }
+    alert('解锁成功')
+  } catch { alert('网络错误') }
+}
+
+async function delUser(id) {
+  const u = usersMap[id]
+  if (!confirm(`确认删除用户「${u ? u.username : id}」？此操作不可撤销。`)) return
+  try {
+    const res = await fetch('/api/admin/users/' + id, {method:'DELETE',credentials:'include'})
+    const data = await res.json()
+    if (data.code !== 0) { alert(data.message || '删除失败'); return }
+    loadUsers()
+  } catch { alert('网络错误') }
+}
+
+// ── 系统设置 ────────────────────────────────────
+let settingsLoaded = false
+
+async function loadSettings() {
+  if (settingsLoaded) return
+  try {
+    const res = await fetch('/api/admin/settings', {credentials:'include'})
+    const data = await res.json()
+    if (data.code !== 0) return
+    const d = data.data
+    document.getElementById('cfg-email-host').value     = d.email.host || ''
+    document.getElementById('cfg-email-port').value     = d.email.port || 465
+    document.getElementById('cfg-email-username').value = d.email.username || ''
+    document.getElementById('cfg-email-from').value     = d.email.from || ''
+    document.getElementById('cfg-email-tls').value      = String(d.email.tls !== false)
+    document.getElementById('cfg-captcha-enabled').checked = !!d.captcha.enabled
+    document.getElementById('cfg-captcha-mode').value   = d.captcha.mode || 'click_text'
+    document.getElementById('cfg-captcha-ttl').value    = d.captcha.ttl_seconds || 180
+    document.getElementById('cfg-allow-register').checked = !!d.security.allow_register
+    document.getElementById('cfg-token-expiry').value   = d.security.token_expiry || '720h'
+    const rl = d.rate_limit || {}
+    document.getElementById('cfg-rl-enabled').checked   = rl.enabled !== false
+    document.getElementById('cfg-rl-max-attempts').value = rl.max_attempts || 5
+    document.getElementById('cfg-rl-lockout').value      = rl.lockout_minutes || 15
+    document.getElementById('cfg-rl-window').value       = rl.window_minutes || 10
+    document.getElementById('cfg-rl-ip-max').value       = rl.ip_max_attempts || 20
+    const da = d.direct_access || {}
+    document.getElementById('cfg-da-allow').checked    = da.allow !== false
+    document.getElementById('cfg-da-key-name').value   = da.key_name || 'x-access-key'
+    document.getElementById('cfg-da-key').value        = da.key || ''
+    document.getElementById('da-hint-name').textContent = da.key_name || 'x-access-key'
+    document.getElementById('da-hint-key').textContent  = da.key || 'change_me'
+    const site = d.site || {}
+    document.getElementById('cfg-site-name').value        = site.site_name || 'GoAuth'
+    document.getElementById('cfg-site-description').value  = site.description || ''
+    document.getElementById('cfg-site-keywords').value     = site.keywords || ''
+    document.getElementById('cfg-site-footer').value       = site.footer || ''
+    const s3 = d.storage || {}
+    document.getElementById('cfg-s3-enabled').checked      = !!s3.enabled
+    document.getElementById('cfg-s3-endpoint').value       = s3.endpoint || ''
+    document.getElementById('cfg-s3-bucket').value         = s3.bucket || ''
+    document.getElementById('cfg-s3-access-key').value     = s3.access_key || ''
+    document.getElementById('cfg-s3-region').value         = s3.region || 'auto'
+    document.getElementById('cfg-s3-custom-domain').value  = s3.custom_domain || ''
+    settingsLoaded = true
+  } catch {}
+}
+
+async function saveSettings() {
+  const btn = document.getElementById('save-settings-btn')
+  const okEl = document.getElementById('save-ok')
+  const errEl = document.getElementById('save-err')
+  okEl.style.display = 'none'
+  errEl.style.display = 'none'
+  btn.disabled = true
+
+  const body = {
+    email: {
+      host:     document.getElementById('cfg-email-host').value.trim(),
+      port:     parseInt(document.getElementById('cfg-email-port').value) || 465,
+      username: document.getElementById('cfg-email-username').value.trim(),
+      from:     document.getElementById('cfg-email-from').value.trim(),
+      tls:      document.getElementById('cfg-email-tls').value === 'true',
+      password: document.getElementById('cfg-email-password').value
+    },
+    captcha: {
+      enabled:     document.getElementById('cfg-captcha-enabled').checked,
+      mode:        document.getElementById('cfg-captcha-mode').value,
+      ttl_seconds: parseInt(document.getElementById('cfg-captcha-ttl').value) || 180
+    },
+    security: {
+      allow_register: document.getElementById('cfg-allow-register').checked,
+      token_expiry:   document.getElementById('cfg-token-expiry').value
+    },
+    rate_limit: {
+      enabled:         document.getElementById('cfg-rl-enabled').checked,
+      max_attempts:    parseInt(document.getElementById('cfg-rl-max-attempts').value) || 5,
+      lockout_minutes: parseInt(document.getElementById('cfg-rl-lockout').value) || 15,
+      window_minutes:  parseInt(document.getElementById('cfg-rl-window').value) || 10,
+      ip_max_attempts: parseInt(document.getElementById('cfg-rl-ip-max').value) || 20
+    },
+    direct_access: {
+      allow:    document.getElementById('cfg-da-allow').checked,
+      key_name: document.getElementById('cfg-da-key-name').value.trim(),
+      key:      document.getElementById('cfg-da-key').value.trim()
+    },
+    storage: {
+      enabled:       document.getElementById('cfg-s3-enabled').checked,
+      endpoint:      document.getElementById('cfg-s3-endpoint').value.trim(),
+      access_key:    document.getElementById('cfg-s3-access-key').value.trim(),
+      secret_key:    document.getElementById('cfg-s3-secret-key').value,
+      bucket:        document.getElementById('cfg-s3-bucket').value.trim(),
+      region:        document.getElementById('cfg-s3-region').value.trim() || 'auto',
+      custom_domain: document.getElementById('cfg-s3-custom-domain').value.trim()
+    }
+  }
+
+  try {
+    const res = await fetch('/api/admin/settings', {
+      method:'PUT', credentials:'include',
+      headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
+    })
+    const data = await res.json()
+    if (data.code !== 0) {
+      errEl.textContent = data.message || '保存失败'
+      errEl.style.display = 'inline'
+    } else {
+      okEl.style.display = 'inline'
+      setTimeout(() => okEl.style.display = 'none', 4000)
+    }
+  } catch {
+    errEl.textContent = '网络错误'
+    errEl.style.display = 'inline'
+  }
+  finally { btn.disabled = false }
+}
+
+// ── 页面设置 ────────────────────────────────────
+async function loadSiteSettings() {
+  if (!settingsLoaded) await loadSettings()
+}
+
+async function saveSiteSettings() {
+  const btn = document.getElementById('save-site-btn')
+  const okEl = document.getElementById('site-save-ok')
+  const errEl = document.getElementById('site-save-err')
+  okEl.style.display = 'none'
+  errEl.style.display = 'none'
+  btn.disabled = true
+
+  if (!settingsLoaded) await loadSettings()
+
+  const body = {
+    email: {
+      host:     document.getElementById('cfg-email-host').value.trim(),
+      port:     parseInt(document.getElementById('cfg-email-port').value) || 465,
+      username: document.getElementById('cfg-email-username').value.trim(),
+      from:     document.getElementById('cfg-email-from').value.trim(),
+      tls:      document.getElementById('cfg-email-tls').value === 'true'
+    },
+    captcha: {
+      enabled:     document.getElementById('cfg-captcha-enabled').checked,
+      mode:        document.getElementById('cfg-captcha-mode').value,
+      ttl_seconds: parseInt(document.getElementById('cfg-captcha-ttl').value) || 180
+    },
+    security: {
+      allow_register: document.getElementById('cfg-allow-register').checked,
+      token_expiry:   document.getElementById('cfg-token-expiry').value
+    },
+    rate_limit: {
+      enabled:         document.getElementById('cfg-rl-enabled').checked,
+      max_attempts:    parseInt(document.getElementById('cfg-rl-max-attempts').value) || 5,
+      lockout_minutes: parseInt(document.getElementById('cfg-rl-lockout').value) || 15,
+      window_minutes:  parseInt(document.getElementById('cfg-rl-window').value) || 10,
+      ip_max_attempts: parseInt(document.getElementById('cfg-rl-ip-max').value) || 20
+    },
+    direct_access: {
+      allow:    document.getElementById('cfg-da-allow').checked,
+      key_name: document.getElementById('cfg-da-key-name').value.trim(),
+      key:      document.getElementById('cfg-da-key').value.trim()
+    },
+    storage: {
+      enabled:       document.getElementById('cfg-s3-enabled').checked,
+      endpoint:      document.getElementById('cfg-s3-endpoint').value.trim(),
+      access_key:    document.getElementById('cfg-s3-access-key').value.trim(),
+      secret_key:    document.getElementById('cfg-s3-secret-key').value,
+      bucket:        document.getElementById('cfg-s3-bucket').value.trim(),
+      region:        document.getElementById('cfg-s3-region').value.trim() || 'auto',
+      custom_domain: document.getElementById('cfg-s3-custom-domain').value.trim()
+    },
+    site: {
+      site_name:   document.getElementById('cfg-site-name').value.trim() || 'GoAuth',
+      description: document.getElementById('cfg-site-description').value.trim(),
+      keywords:    document.getElementById('cfg-site-keywords').value.trim(),
+      footer:      document.getElementById('cfg-site-footer').value.trim()
+    }
+  }
+
+  try {
+    const res = await fetch('/api/admin/settings', {
+      method:'PUT', credentials:'include',
+      headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
+    })
+    const data = await res.json()
+    if (data.code !== 0) {
+      errEl.textContent = data.message || '保存失败'
+      errEl.style.display = 'inline'
+    } else {
+      okEl.style.display = 'inline'
+      setTimeout(() => okEl.style.display = 'none', 4000)
+    }
+  } catch {
+    errEl.textContent = '网络错误'
+    errEl.style.display = 'inline'
+  }
+  finally { btn.disabled = false }
+}
+
+// ── S3 连接测试 ────────────────────────────────
+async function testS3() {
+  const msg = document.getElementById('test-s3-msg')
+  msg.style.color = 'var(--charcoal)'; msg.textContent = '测试中...'
+  try {
+    const res = await fetch('/api/admin/settings/test-s3', {
+      method: 'POST', credentials: 'include'
+    })
+    const data = await res.json()
+    if (data.code !== 0) {
+      msg.style.color = 'var(--red)'; msg.textContent = '失败：' + data.message
+    } else {
+      msg.style.color = 'var(--green)'; msg.textContent = data.data?.message || '连接成功'
+    }
+  } catch { msg.style.color = 'var(--red)'; msg.textContent = '网络错误' }
+}
+
+// ── 登出 ────────────────────────────────────────
+async function doLogout() {
+  await fetch('/api/auth/logout', {method:'POST',credentials:'include'})
+  location.href = '/login'
+}
+
+// ── 初始化 ──────────────────────────────────────
+async function init() {
+  try {
+    const res = await fetch('/api/auth/me', {credentials:'include'})
+    const data = await res.json()
+    if (data.code !== 0) { location.href = '/login'; return }
+    if (data.data.role !== 'admin') { location.href = '/login'; return }
+    document.getElementById('currentUser').textContent = data.data.username
+    loadUsers()
+  } catch { location.href = '/login' }
+}
+
+async function testEmail() {
+  const to = document.getElementById('test-email-to').value.trim()
+  const msg = document.getElementById('test-email-msg')
+  if (!to) { msg.style.color = 'var(--danger)'; msg.textContent = '请填写收件地址'; return }
+  msg.style.color = 'var(--text-muted)'; msg.textContent = '发送中...'
+  try {
+    const res = await fetch('/api/admin/settings/test-email', {
+      method: 'POST', credentials: 'include',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({to})
+    })
+    const data = await res.json()
+    if (data.code !== 0) {
+      msg.style.color = 'var(--danger)'; msg.textContent = '失败：' + data.message
+    } else {
+      msg.style.color = 'var(--success)'; msg.textContent = '发送成功，请检查收件箱'
+    }
+  } catch { msg.style.color = 'var(--danger)'; msg.textContent = '网络错误' }
+}
+
+document.getElementById('modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal()
+})
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal() })
+
+// ── 可折叠卡片 ──────────────────────────────────
+document.querySelectorAll('#tab-settings .card, #tab-site .card').forEach(card => {
+  card.classList.add('collapsible')
+  const header = card.querySelector('.card-header')
+  if (header) {
+    header.addEventListener('click', () => card.classList.toggle('open'))
+  }
+})
+
+init()
+
+// ── 站点信息 ────────────────────────────────────
+;(async()=>{try{const r=await fetch('/api/site-info');if(r.ok){const d=(await r.json()).data||{};if(d.site_name){document.title=document.title.replace(/GoAuth/g,d.site_name);document.querySelectorAll('.logo').forEach(el=>{el.innerHTML=el.innerHTML.replace(/GoAuth/g,d.site_name)})}if(d.description){const m=document.querySelector('meta[name="description"]');if(m)m.content=d.description}if(d.keywords){const m=document.querySelector('meta[name="keywords"]');if(m)m.content=d.keywords}if(d.footer){const f=document.createElement('div');f.className='site-footer';f.innerHTML=d.footer;document.body.appendChild(f)}}}catch{}})()
+</script>
+</body>
+</html>

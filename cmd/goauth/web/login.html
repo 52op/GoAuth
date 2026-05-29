@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>登录 · GoAuth</title>
+<meta name="description" content="">
+<meta name="keywords" content="">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --canvas:#000000;--card:#0a0a0c;--elevated:#101012;--deep:#06060a;
+  --ink:#fcfdff;--body:rgba(252,253,255,0.86);--charcoal:rgba(252,253,255,0.70);
+  --mute:#a1a4a5;--ash:#888e90;
+  --hairline:rgba(255,255,255,0.06);--hairline-strong:rgba(255,255,255,0.14);
+  --link:#3b9eff;--green:#11ff99;--red:#ff2047;--yellow:#ffc53d;
+}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--canvas);min-height:100vh;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;color:var(--ink)}
+.wrap{width:100%;max-width:400px;padding:24px 16px}
+.logo{text-align:center;margin-bottom:32px;font-size:20px;font-weight:600;letter-spacing:-.3px;color:var(--ink)}
+.logo span{opacity:.5;font-weight:400}
+.card{background:var(--card);border:1px solid var(--hairline-strong);border-radius:12px;padding:32px}
+.card-title{font-size:20px;font-weight:500;color:var(--ink);margin-bottom:6px;letter-spacing:-.3px}
+.card-sub{font-size:14px;color:var(--charcoal);margin-bottom:28px}
+/* Tabs */
+.tabs{display:flex;gap:0;border:1px solid var(--hairline-strong);border-radius:8px;padding:3px;margin-bottom:24px;background:var(--deep)}
+.tab{flex:1;padding:7px 0;border-radius:6px;font-size:13px;font-weight:500;text-align:center;cursor:pointer;color:var(--charcoal);transition:.15s;border:none;background:transparent}
+.tab.active{background:var(--elevated);color:var(--ink)}
+/* Panels */
+.panel{display:none}
+.panel.active{display:block}
+/* Fields */
+.field{margin-bottom:16px}
+label{display:block;font-size:13px;font-weight:500;color:var(--charcoal);margin-bottom:6px}
+input[type=text],input[type=email],input[type=password]{
+  width:100%;padding:10px 14px;
+  background:var(--deep);border:1px solid var(--hairline-strong);border-radius:8px;
+  font-size:14px;color:var(--ink);outline:none;transition:.15s;
+  font-family:inherit}
+input::placeholder{color:var(--ash)}
+input:focus{border-color:rgba(255,255,255,0.4);background:var(--card)}
+/* Remember */
+.remember{display:flex;align-items:center;gap:8px;margin-bottom:20px;cursor:pointer;font-size:13px;color:var(--charcoal)}
+.remember input{width:14px;height:14px;accent-color:var(--ink);cursor:pointer}
+/* Primary button */
+.btn{width:100%;padding:10px 16px;background:var(--ink);color:#000;
+  border:none;border-radius:8px;font-size:14px;font-weight:500;
+  cursor:pointer;transition:.15s;font-family:inherit;letter-spacing:-.1px}
+.btn:hover{background:#e8eaed}
+.btn:active{background:#d4d8e0}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+/* Send code row */
+.code-row{display:flex;gap:8px}
+.code-row input{flex:1}
+.btn-ghost{padding:10px 14px;background:var(--elevated);color:var(--ink);border:1px solid var(--hairline-strong);
+  border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;
+  transition:.15s;font-family:inherit}
+.btn-ghost:hover{background:rgba(255,255,255,0.1)}
+.btn-ghost:disabled{opacity:.5;cursor:not-allowed}
+/* Messages */
+.msg{font-size:13px;margin-top:12px;display:none}
+.msg.err{color:var(--red)}
+.msg.ok{color:var(--green)}
+/* Footer link */
+.foot{text-align:center;margin-top:20px;font-size:13px;color:var(--charcoal)}
+.foot a{color:var(--link);text-decoration:none;font-weight:500}
+.foot a:hover{text-decoration:underline}
+
+/* ===== 验证码弹窗 ===== */
+.cap-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);
+  backdrop-filter:blur(3px);z-index:200;align-items:center;justify-content:center;padding:16px}
+.cap-overlay.show{display:flex}
+.cap-modal{background:var(--card);border:1px solid var(--hairline-strong);
+  border-radius:12px;padding:20px;width:100%;max-width:360px}
+.cap-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.cap-title{font-size:14px;font-weight:500}
+.cap-header-btns{display:flex;gap:6px}
+.cap-icon-btn{width:30px;height:30px;background:var(--elevated);border:1px solid var(--hairline-strong);
+  border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--charcoal);transition:.15s}
+.cap-icon-btn:hover{background:rgba(255,255,255,.1);color:var(--ink)}
+.cap-hint-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;
+  font-size:13px;color:var(--body);min-height:36px}
+.cap-hint-text{flex:1}
+.cap-hint-img{height:36px;width:auto;border-radius:4px;display:none}
+.cap-hint-img.show{display:block}
+.cap-canvas-wrap{position:relative;background:#1a1a1f;border-radius:6px;overflow:hidden;user-select:none}
+#capCanvas{width:100%;height:auto;display:block}
+.cap-dot{position:absolute;width:24px;height:24px;border-radius:50%;
+  background:#fff;border:2px solid #3b9eff;transform:translate(-50%,-50%);
+  display:flex;align-items:center;justify-content:center;z-index:10;
+  box-shadow:0 2px 8px rgba(59,158,255,.4)}
+.cap-dot span{font-size:11px;font-weight:700;color:#3b9eff}
+.cap-piece{position:absolute;z-index:11;pointer-events:none;border-radius:3px}
+.cap-slider-wrap{margin-top:10px;user-select:none}
+.cap-slider{position:relative;width:100%;height:44px;background:var(--elevated);
+  border-radius:22px;overflow:hidden;border:1px solid var(--hairline-strong)}
+.cap-slider-progress{position:absolute;left:0;top:0;height:100%;background:#3b9eff;
+  border-radius:22px 0 0 22px;transition:width .06s linear}
+.cap-slider-text{position:absolute;left:0;top:0;width:100%;height:100%;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--mute);font-size:13px;pointer-events:none;z-index:1}
+.cap-slider-handle{position:absolute;left:2px;top:50%;transform:translateY(-50%);
+  width:40px;height:40px;background:var(--ink);border-radius:50%;cursor:grab;z-index:2;
+  display:flex;align-items:center;justify-content:center;color:#000;font-size:18px;
+  box-shadow:0 2px 8px rgba(0,0,0,.3);transition:box-shadow .2s}
+.cap-slider-handle:hover{box-shadow:0 4px 14px rgba(59,158,255,.4)}
+.cap-slider-handle:active{cursor:grabbing}
+.site-footer{flex-basis:100%;text-align:center;padding:24px 16px;font-size:12px;color:var(--ash);line-height:1.6}
+.site-footer a{color:var(--charcoal);text-decoration:none}
+.site-footer a:hover{color:var(--link)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo">GoAuth <span>· 统一认证</span></div>
+  <div class="card">
+    <div class="card-title">欢迎回来</div>
+    <p class="card-sub">登录以继续访问</p>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('pwd')">密码登录</button>
+      <button class="tab" onclick="switchTab('code')">验证码登录</button>
+    </div>
+
+    <!-- 密码登录 -->
+    <div class="panel active" id="panel-pwd">
+      <div class="field">
+        <label>用户名或邮箱</label>
+        <input id="p-username" type="text" placeholder="用户名或邮箱" autofocus autocomplete="username">
+      </div>
+      <div class="field">
+        <label>密码</label>
+        <input id="p-password" type="password" placeholder="密码" autocomplete="current-password">
+      </div>
+      <label class="remember">
+        <input type="checkbox" id="p-remember"> 记住登录状态（30天）
+      </label>
+      <button class="btn" id="p-btn" onclick="doLogin()">登 录</button>
+      <div class="msg err" id="p-err"></div>
+    </div>
+
+    <!-- 验证码登录 -->
+    <div class="panel" id="panel-code">
+      <div class="field">
+        <label>邮箱</label>
+        <input id="c-email" type="email" placeholder="your@email.com" autocomplete="email">
+      </div>
+      <div class="field">
+        <label>验证码</label>
+        <div class="code-row">
+          <input id="c-code" type="text" placeholder="6位验证码" maxlength="6" autocomplete="one-time-code">
+          <button class="btn-ghost" id="c-send-btn" onclick="openCaptchaAndSend()">发送验证码</button>
+        </div>
+      </div>
+      <button class="btn" id="c-btn" onclick="doCodeLogin()">登 录</button>
+      <div class="msg err" id="c-err"></div>
+      <div class="msg ok" id="c-ok"></div>
+    </div>
+  </div>
+  <div class="foot">没有账号？<a href="/register">立即注册</a></div>
+</div>
+
+<!-- 验证码弹窗 -->
+<div class="cap-overlay" id="capOverlay">
+  <div class="cap-modal">
+    <div class="cap-header">
+      <span class="cap-title">安全验证</span>
+      <div class="cap-header-btns">
+        <div class="cap-icon-btn" id="capRefreshBtn" title="刷新">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+        </div>
+        <div class="cap-icon-btn" id="capCloseBtn" title="关闭">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="cap-hint-row">
+      <span class="cap-hint-text" id="capHintText">请完成验证</span>
+      <img id="capThumb" class="cap-hint-img" alt="">
+    </div>
+    <div class="cap-canvas-wrap" id="capCanvasWrap">
+      <img id="capCanvas" alt="验证码">
+    </div>
+    <div id="capSliderArea"></div>
+    <input type="hidden" id="capAnswer">
+  </div>
+</div>
+
+<script>
+const redir = new URLSearchParams(location.search).get('redirect')
+
+// 已登录用户直接跳转
+;(async () => {
+  try {
+    const r = await fetch('/api/auth/me', { credentials: 'include' })
+    if (r.ok) {
+      const d = await r.json()
+      const me = d.data || d
+      if (redir && me.token) {
+        try {
+          const url = new URL(redir)
+          url.searchParams.set('token', me.token)
+          location.replace(url.toString())
+        } catch { location.replace(me.role === 'admin' ? '/dashboard' : '/profile') }
+      } else {
+        location.replace(me.role === 'admin' ? '/dashboard' : '/profile')
+      }
+    }
+  } catch {}
+})()
+// 注册链接透传 redirect 参数
+if (redir) {
+  const regLink = document.querySelector('a[href="/register"]')
+  if (regLink) regLink.href = '/register?redirect=' + encodeURIComponent(redir)
+}
+
+// ── Tab 切换 ──────────────────────────────────────────────
+function switchTab(t) {
+  document.querySelectorAll('.tab').forEach((el,i) => el.classList.toggle('active', (t==='pwd')===!i))
+  document.getElementById('panel-pwd').classList.toggle('active', t==='pwd')
+  document.getElementById('panel-code').classList.toggle('active', t==='code')
+}
+
+// ── 密码登录 ──────────────────────────────────────────────
+async function doLogin() {
+  const btn = document.getElementById('p-btn')
+  const err = document.getElementById('p-err')
+  err.style.display = 'none'
+  btn.disabled = true; btn.textContent = '登录中...'
+  try {
+    const res = await fetch('/api/auth/login', {
+      method:'POST', credentials:'include',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        username: document.getElementById('p-username').value.trim(),
+        password: document.getElementById('p-password').value,
+        remember: document.getElementById('p-remember').checked
+      })
+    })
+    const data = await res.json()
+    if (data.code === 0) {
+      redirectAfterLogin(data.data.token)
+    } else {
+      showErr('p-err', data.message || '登录失败')
+    }
+  } catch { showErr('p-err', '网络错误，请重试') }
+  finally { btn.disabled = false; btn.textContent = '登 录' }
+}
+
+// ── 验证码弹窗 ─────────────────────────────────────────────
+let currentCaptcha = null
+let clickPoints = []
+let capSuccessCallback = null
+let cooldownTimer = null
+
+function getScale() {
+  const canvas = document.getElementById('capCanvas')
+  return canvas.offsetWidth / Math.max(canvas.naturalWidth || 1, 1)
+}
+
+function cleanupCaptcha() {
+  const wrap = document.getElementById('capCanvasWrap')
+  wrap.querySelectorAll('.cap-dot, .cap-piece').forEach(el => el.remove())
+  const slider = document.getElementById('capSliderArea')
+  slider.style.display = 'none'
+  slider.innerHTML = ''
+  const canvas = document.getElementById('capCanvas')
+  canvas.onclick = null
+  canvas.onload = null
+  canvas.style.transform = ''
+  canvas.style.position = ''
+  canvas.style.left = ''
+  canvas.style.top = ''
+  canvas.style.width = ''
+  wrap.style.height = ''
+  wrap.style.backgroundImage = ''
+  clickPoints = []
+  document.getElementById('capAnswer').value = ''
+}
+
+async function fetchCaptcha() {
+  const res = await fetch('/api/captcha')
+  const data = await res.json()
+  if (data.code !== 0 || !data.data.captcha_enabled) return null
+  const d = data.data
+  return {
+    id: d.captcha_id, type: d.captcha_type,
+    base64: d.captcha_base64, thumbBase64: d.thumb_base64,
+    hint: d.hint, chars: d.chars || '',
+    thumbX: d.thumb_x || 0, thumbY: d.thumb_y || 0,
+    thumbWidth: d.thumb_width || 0, thumbHeight: d.thumb_height || 0,
+    angle: d.angle || 0, initX: d.init_x || 0, initY: d.init_y || 0
+  }
+}
+
+async function loadCaptchaInModal() {
+  cleanupCaptcha()
+  currentCaptcha = null
+
+  let cap
+  try { cap = await fetchCaptcha() } catch { cap = null }
+
+  if (!cap) {
+    document.getElementById('capOverlay').classList.remove('show')
+    if (capSuccessCallback) capSuccessCallback(null)
+    return
+  }
+
+  currentCaptcha = cap
+  const canvas = document.getElementById('capCanvas')
+  const thumb = document.getElementById('capThumb')
+  document.getElementById('capHintText').textContent = cap.hint || '请完成验证'
+
+  canvas.src = cap.base64
+  thumb.src = cap.thumbBase64 || ''
+
+  if (cap.type === 'click_text' || cap.type === 'click_shape') {
+    thumb.classList.add('show')
+    const setup = () => {
+      canvas.style.cursor = 'crosshair'
+      canvas.onclick = handleClick
+    }
+    canvas.onload = setup
+    if (canvas.complete && canvas.naturalWidth) setup()
+  } else if (cap.type === 'slide' || cap.type === 'drag') {
+    thumb.classList.remove('show')
+    const setup = () => initSlide(cap)
+    canvas.onload = setup
+    if (canvas.complete && canvas.naturalWidth) setup()
+  } else if (cap.type === 'rotate') {
+    thumb.classList.remove('show')
+    const setup = () => initRotate(cap)
+    canvas.onload = setup
+    if (canvas.complete && canvas.naturalWidth) setup()
+  }
+}
+
+async function verifyCaptcha() {
+  if (!currentCaptcha) return false
+  const answer = document.getElementById('capAnswer').value ||
+    clickPoints.map(p => p.x + ',' + p.y).join(',')
+  if (!answer) return false
+  try {
+    const res = await fetch('/api/captcha/verify', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({captcha_id: currentCaptcha.id, answer})
+    })
+    const data = await res.json()
+    if (data.code === 429) { await loadCaptchaInModal(); return false }
+    return data.code === 0 && data.data && data.data.verified
+  } catch { return false }
+}
+
+function handleClick(e) {
+  const cap = currentCaptcha
+  if (!cap) return
+  const needed = cap.chars ? cap.chars.split(' ').length : 4
+  if (clickPoints.length >= needed) return
+
+  const canvas = document.getElementById('capCanvas')
+  const wrap = document.getElementById('capCanvasWrap')
+  const wrapRect = wrap.getBoundingClientRect()
+  const canvasRect = canvas.getBoundingClientRect()
+  const scale = getScale()
+
+  const cx = e.clientX - canvasRect.left
+  const cy = e.clientY - canvasRect.top
+  const nx = Math.round(cx / scale)
+  const ny = Math.round(cy / scale)
+  clickPoints.push({x: nx, y: ny})
+
+  const dot = document.createElement('div')
+  dot.className = 'cap-dot'
+  dot.style.left = (e.clientX - wrapRect.left) + 'px'
+  dot.style.top  = (e.clientY - wrapRect.top) + 'px'
+  dot.innerHTML = `<span>${clickPoints.length}</span>`
+  wrap.appendChild(dot)
+
+  document.getElementById('capAnswer').value = clickPoints.map(p => p.x + ',' + p.y).join(',')
+
+  if (clickPoints.length >= needed) {
+    canvas.style.pointerEvents = 'none'
+    verifyCaptcha().then(ok => {
+      if (ok) {
+        const answer = document.getElementById('capAnswer').value
+        setTimeout(() => {
+          document.getElementById('capOverlay').classList.remove('show')
+          if (capSuccessCallback) capSuccessCallback({id: currentCaptcha.id, answer})
+        }, 250)
+      } else {
+        setTimeout(() => {
+          wrap.querySelectorAll('.cap-dot').forEach(el => el.remove())
+          clickPoints = []
+          document.getElementById('capAnswer').value = ''
+          canvas.style.pointerEvents = 'auto'
+        }, 500)
+      }
+    })
+  }
+}
+
+function initSlide(cap) {
+  const canvas = document.getElementById('capCanvas')
+  const wrap = document.getElementById('capCanvasWrap')
+  const scale = getScale()
+
+  const bw = Math.round((cap.thumbWidth || 50) * scale)
+  const bh = Math.round((cap.thumbHeight || 50) * scale)
+  const targetDispX = (cap.thumbX || 0) * scale
+  const targetDispY = (cap.thumbY || 0) * scale
+  const maxDispX = canvas.offsetWidth - bw
+  const maxDispY = canvas.offsetHeight - bh
+
+  let initDispX = 0
+  let initDispY = Math.max(0, Math.min(targetDispY, maxDispY))
+  if (cap.type === 'drag') {
+    initDispX = Math.min(Math.max(0, (cap.initX || 0) * scale), maxDispX)
+    initDispY = Math.min(Math.max(0, (cap.initY || 0) * scale), maxDispY)
+  }
+
+  const piece = document.createElement('img')
+  piece.className = 'cap-piece'
+  piece.src = cap.thumbBase64 || ''
+  piece.style.width = bw + 'px'
+  piece.style.height = bh + 'px'
+  wrap.appendChild(piece)
+
+  function placePiece(dx, dy) {
+    dx = Math.max(0, Math.min(dx, maxDispX))
+    dy = Math.max(0, Math.min(dy, maxDispY))
+    piece.style.left = (canvas.offsetLeft + dx) + 'px'
+    piece.style.top  = (canvas.offsetTop  + dy) + 'px'
+    const nx = Math.round(dx / scale)
+    const ny = Math.round(dy / scale)
+    document.getElementById('capAnswer').value = cap.type === 'drag' ? nx + ',' + ny : '' + nx
+  }
+  placePiece(initDispX, initDispY)
+
+  if (cap.type === 'drag') {
+    piece.style.pointerEvents = 'auto'
+    piece.style.cursor = 'grab'
+    let dragging = false, sx = 0, sy = 0, sl = 0, st = 0
+    piece.addEventListener('mousedown', e => {
+      dragging = true; piece.style.cursor = 'grabbing'
+      sx = e.clientX; sy = e.clientY
+      sl = parseFloat(piece.style.left) || 0
+      st = parseFloat(piece.style.top) || 0
+      e.preventDefault()
+      document.addEventListener('mousemove', onMove)
+      document.addEventListener('mouseup', onUp)
+    })
+    piece.addEventListener('touchstart', e => {
+      const t = e.touches[0]
+      dragging = true; piece.style.cursor = 'grabbing'
+      sx = t.clientX; sy = t.clientY
+      sl = parseFloat(piece.style.left) || 0
+      st = parseFloat(piece.style.top) || 0
+      e.preventDefault()
+      document.addEventListener('touchmove', onMove, {passive:false})
+      document.addEventListener('touchend', onUp)
+    })
+    function onMove(e) {
+      if (!dragging) return
+      const cx = e.clientX || (e.touches && e.touches[0] ? e.touches[0].clientX : sx)
+      const cy = e.clientY || (e.touches && e.touches[0] ? e.touches[0].clientY : sy)
+      const minL = canvas.offsetLeft, maxL = minL + maxDispX
+      const minT = canvas.offsetTop,  maxT = minT + maxDispY
+      const nl = Math.max(minL, Math.min(sl + cx - sx, maxL))
+      const nt = Math.max(minT, Math.min(st + cy - sy, maxT))
+      piece.style.left = nl + 'px'; piece.style.top = nt + 'px'
+      const nx = Math.round((nl - canvas.offsetLeft) / scale)
+      const ny = Math.round((nt - canvas.offsetTop)  / scale)
+      document.getElementById('capAnswer').value = nx + ',' + ny
+    }
+    async function onUp() {
+      if (!dragging) return
+      dragging = false; piece.style.cursor = 'grab'
+      document.removeEventListener('mousemove', onMove)
+      document.removeEventListener('mouseup', onUp)
+      document.removeEventListener('touchmove', onMove)
+      document.removeEventListener('touchend', onUp)
+      const ok = await verifyCaptcha()
+      if (ok) {
+        piece.style.transition = 'left .2s ease, top .2s ease'
+        placePiece(targetDispX, targetDispY)
+        piece.style.pointerEvents = 'none'
+        const answer = document.getElementById('capAnswer').value
+        setTimeout(() => {
+          document.getElementById('capOverlay').classList.remove('show')
+          if (capSuccessCallback) capSuccessCallback({id: currentCaptcha.id, answer})
+        }, 300)
+      } else {
+        piece.style.transition = 'left .35s, top .35s'
+        placePiece(initDispX, initDispY)
+        setTimeout(() => piece.style.transition = '', 400)
+      }
+    }
+    return
+  }
+
+  const sa = document.getElementById('capSliderArea')
+  sa.style.display = 'block'
+  sa.innerHTML = `<div class="cap-slider">
+    <div class="cap-slider-progress"></div>
+    <div class="cap-slider-text">向右滑动验证</div>
+    <div class="cap-slider-handle">›</div>
+  </div>`
+  const slider   = sa.querySelector('.cap-slider')
+  const progress = sa.querySelector('.cap-slider-progress')
+  const handle   = sa.querySelector('.cap-slider-handle')
+  const textEl   = sa.querySelector('.cap-slider-text')
+  let sdrag = false, ssx = 0, sStart = 0
+
+  handle.addEventListener('mousedown', e => { sdrag=true; ssx=e.clientX; sStart=parseFloat(handle.style.left)||2; e.preventDefault(); document.addEventListener('mousemove',onSM); document.addEventListener('mouseup',onSU) })
+  handle.addEventListener('touchstart', e => { const t=e.touches[0]; sdrag=true; ssx=t.clientX; sStart=parseFloat(handle.style.left)||2; e.preventDefault(); document.addEventListener('touchmove',onSM,{passive:false}); document.addEventListener('touchend',onSU) })
+  function onSM(e) {
+    if (!sdrag) return
+    const cx = e.clientX || (e.touches&&e.touches[0] ? e.touches[0].clientX : ssx)
+    const maxL = slider.offsetWidth - handle.offsetWidth
+    const nl = Math.max(0, Math.min(sStart + cx - ssx, maxL))
+    handle.style.left = nl + 'px'
+    progress.style.width = (nl + handle.offsetWidth/2) + 'px'
+    const ratio = maxL > 0 ? nl/maxL : 0
+    placePiece(ratio * maxDispX, initDispY)
+  }
+  async function onSU() {
+    if (!sdrag) return
+    sdrag = false
+    document.removeEventListener('mousemove', onSM)
+    document.removeEventListener('mouseup',   onSU)
+    document.removeEventListener('touchmove', onSM)
+    document.removeEventListener('touchend',  onSU)
+    const ok = await verifyCaptcha()
+    const maxL = slider.offsetWidth - handle.offsetWidth
+    if (ok) {
+      const snapL = maxDispX > 0 ? (targetDispX/maxDispX) * maxL : 0
+      handle.style.transition = 'left .2s ease'
+      progress.style.transition = 'width .2s ease'
+      handle.style.left = snapL + 'px'
+      progress.style.width = (snapL + handle.offsetWidth/2) + 'px'
+      handle.style.background = '#10b981'
+      handle.style.color = '#fff'
+      handle.textContent = '✓'
+      progress.style.background = '#10b981'
+      textEl.textContent = '验证通过'
+      textEl.style.color = '#fff'
+      slider.style.background = '#10b981'
+      const answer = document.getElementById('capAnswer').value
+      setTimeout(() => {
+        document.getElementById('capOverlay').classList.remove('show')
+        if (capSuccessCallback) capSuccessCallback({id: currentCaptcha.id, answer})
+      }, 300)
+    } else {
+      handle.style.transition = 'left .35s'
+      progress.style.transition = 'width .35s'
+      handle.style.left = '2px'
+      progress.style.width = (handle.offsetWidth/2) + 'px'
+      placePiece(0, initDispY)
+      setTimeout(() => { handle.style.transition=''; progress.style.transition='' }, 400)
+    }
+  }
+}
+
+function initRotate(cap) {
+  const canvas = document.getElementById('capCanvas')
+  const wrap   = document.getElementById('capCanvasWrap')
+  const cw = wrap.offsetWidth
+  const natSize = 220
+  const thumbRatio = (cap.thumbWidth || natSize) / natSize
+
+  wrap.style.height = cw + 'px'
+  wrap.style.backgroundImage = "url('" + cap.base64 + "')"
+  wrap.style.backgroundSize = 'contain'
+  wrap.style.backgroundRepeat = 'no-repeat'
+  wrap.style.backgroundPosition = 'center'
+
+  canvas.src = cap.thumbBase64 || ''
+  canvas.style.position = 'absolute'
+  canvas.style.left = '50%'
+  canvas.style.top  = '50%'
+  canvas.style.zIndex = '2'
+
+  function positionThumb() {
+    const dw = Math.round(cw * thumbRatio)
+    canvas.style.width = dw + 'px'
+    canvas.style.height = 'auto'
+    canvas.style.transform = 'translate(-50%,-50%) rotate(0deg)'
+  }
+  canvas.onload = positionThumb
+  if (canvas.complete && canvas.naturalWidth) positionThumb()
+
+  const sa = document.getElementById('capSliderArea')
+  sa.style.display = 'block'
+  sa.innerHTML = `<div class="cap-slider">
+    <div class="cap-slider-progress"></div>
+    <div class="cap-slider-text">拖动滑块旋转图片</div>
+    <div class="cap-slider-handle">↻</div>
+  </div>`
+  const slider   = sa.querySelector('.cap-slider')
+  const progress = sa.querySelector('.cap-slider-progress')
+  const handle   = sa.querySelector('.cap-slider-handle')
+  const textEl   = sa.querySelector('.cap-slider-text')
+  let rdrag = false, rsx = 0, rStart = 0, rAngle = 0
+
+  function setAngle(a) {
+    rAngle = ((a % 360) + 360) % 360
+    const maxL = Math.max(slider.offsetWidth - handle.offsetWidth, 1)
+    const left = (rAngle / 360) * maxL
+    handle.style.left = left + 'px'
+    progress.style.width = (left + handle.offsetWidth/2) + 'px'
+    canvas.style.transform = `translate(-50%,-50%) rotate(-${rAngle}deg)`
+    document.getElementById('capAnswer').value = '' + Math.round((360 - rAngle) % 360)
+  }
+
+  handle.addEventListener('mousedown', e => { rdrag=true; rsx=e.clientX; rStart=rAngle; e.preventDefault(); document.addEventListener('mousemove',onRM); document.addEventListener('mouseup',onRU) })
+  handle.addEventListener('touchstart', e => { const t=e.touches[0]; rdrag=true; rsx=t.clientX; rStart=rAngle; e.preventDefault(); document.addEventListener('touchmove',onRM,{passive:false}); document.addEventListener('touchend',onRU) })
+  function onRM(e) {
+    if (!rdrag) return
+    const cx = e.clientX || (e.touches&&e.touches[0] ? e.touches[0].clientX : rsx)
+    const delta = (cx - rsx) / Math.max(slider.offsetWidth, 1) * 360
+    setAngle(rStart + delta)
+  }
+  async function onRU() {
+    if (!rdrag) return
+    rdrag = false
+    document.removeEventListener('mousemove', onRM)
+    document.removeEventListener('mouseup',   onRU)
+    document.removeEventListener('touchmove', onRM)
+    document.removeEventListener('touchend',  onRU)
+    const ok = await verifyCaptcha()
+    const target = cap.angle || 0
+    if (ok) {
+      const maxL = Math.max(slider.offsetWidth - handle.offsetWidth, 1)
+      const snapL = (target/360) * maxL
+      handle.style.transition = 'left .2s ease'
+      handle.style.left = snapL + 'px'
+      handle.style.background = '#10b981'
+      handle.style.color = '#fff'
+      handle.textContent = '✓'
+      progress.style.background = '#10b981'
+      textEl.textContent = '验证通过'
+      textEl.style.color = '#fff'
+      setAngle(target)
+      const answer = document.getElementById('capAnswer').value
+      setTimeout(() => {
+        document.getElementById('capOverlay').classList.remove('show')
+        if (capSuccessCallback) capSuccessCallback({id: currentCaptcha.id, answer})
+      }, 300)
+    }
+  }
+
+  setAngle(0)
+  handle.style.left = '2px'
+  progress.style.width = (handle.offsetWidth/2) + 'px'
+}
+
+function openCaptchaModal(onSuccess) {
+  capSuccessCallback = onSuccess
+  document.getElementById('capOverlay').classList.add('show')
+  document.getElementById('capThumb').classList.remove('show')
+  loadCaptchaInModal()
+}
+
+document.getElementById('capRefreshBtn').onclick = () => loadCaptchaInModal()
+document.getElementById('capCloseBtn').onclick = () => {
+  document.getElementById('capOverlay').classList.remove('show')
+  document.getElementById('c-send-btn').disabled = false
+}
+
+// ── 发送验证码（含验证码弹窗）────────────────────────────────
+function openCaptchaAndSend() {
+  const email = document.getElementById('c-email').value.trim()
+  if (!email) { showErr('c-err', '请输入邮箱'); return }
+  document.getElementById('c-send-btn').disabled = true
+
+  openCaptchaModal(async (captcha) => {
+    try {
+      const body = {email, purpose: 'login'}
+      if (captcha) { body.captcha_id = captcha.id; body.captcha_answer = captcha.answer }
+      const res = await fetch('/api/auth/send-code', {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
+      })
+      const data = await res.json()
+      if (data.code === 0) {
+        showOk('c-ok', '验证码已发送，10分钟内有效')
+        startCooldown(data.data.cooldown_seconds || 60)
+      } else {
+        showErr('c-err', data.message || '发送失败')
+        document.getElementById('c-send-btn').disabled = false
+      }
+    } catch {
+      showErr('c-err', '网络错误，请重试')
+      document.getElementById('c-send-btn').disabled = false
+    }
+  })
+}
+
+function startCooldown(sec) {
+  const btn = document.getElementById('c-send-btn')
+  let s = sec
+  btn.textContent = `${s}s 后重发`
+  clearInterval(cooldownTimer)
+  cooldownTimer = setInterval(() => {
+    s--
+    if (s <= 0) { clearInterval(cooldownTimer); btn.disabled = false; btn.textContent = '发送验证码' }
+    else btn.textContent = `${s}s 后重发`
+  }, 1000)
+}
+
+// ── 验证码登录 ─────────────────────────────────────────────
+async function doCodeLogin() {
+  const btn = document.getElementById('c-btn')
+  btn.disabled = true; btn.textContent = '登录中...'
+  try {
+    const res = await fetch('/api/auth/login-code', {
+      method:'POST', credentials:'include',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        email: document.getElementById('c-email').value.trim(),
+        code: document.getElementById('c-code').value.trim()
+      })
+    })
+    const data = await res.json()
+    if (data.code === 0) {
+      redirectAfterLogin(data.data.token)
+    } else {
+      showErr('c-err', data.message || '登录失败')
+    }
+  } catch { showErr('c-err', '网络错误，请重试') }
+  finally { btn.disabled = false; btn.textContent = '登 录' }
+}
+
+function redirectAfterLogin(token) {
+  if (redir) {
+    try {
+      const url = new URL(redir)
+      url.searchParams.set('token', token)
+      location.href = url.toString()
+    } catch { location.href = '/dashboard' }
+  } else {
+    location.href = '/dashboard'
+  }
+}
+
+function showErr(id, msg) {
+  const el = document.getElementById(id)
+  el.textContent = msg; el.style.display = 'block'
+}
+function showOk(id, msg) {
+  const el = document.getElementById(id)
+  el.textContent = msg; el.style.display = 'block'
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return
+  const panel = document.querySelector('.panel.active')
+  if (panel && panel.id === 'panel-pwd') doLogin()
+  if (panel && panel.id === 'panel-code') doCodeLogin()
+})
+</script>
+<div class="site-footer" id="siteFooter"></div>
+<script>
+;(async()=>{try{const r=await fetch('/api/site-info');if(r.ok){const d=(await r.json()).data||{};if(d.site_name){document.title=document.title.replace(/GoAuth/g,d.site_name);document.querySelectorAll('.logo').forEach(el=>{el.innerHTML=el.innerHTML.replace(/GoAuth/g,d.site_name)})}if(d.description){const m=document.querySelector('meta[name="description"]');if(m)m.content=d.description}if(d.keywords){const m=document.querySelector('meta[name="keywords"]');if(m)m.content=d.keywords}if(d.footer)document.getElementById('siteFooter').innerHTML=d.footer}}catch{}})()
+</script>
+</body>
+</html>
